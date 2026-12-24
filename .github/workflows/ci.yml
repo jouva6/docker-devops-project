@@ -1,0 +1,32 @@
+name: CI - Docker Node App
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build Docker image
+        run: |
+          docker build -t devops-node-app:test ./app
+
+      - name: Run container for test
+        run: |
+          docker run -d --name test-app -p 3000:3000 devops-node-app:test
+          sleep 5
+          curl -f http://localhost:3000/health || (docker logs test-app && exit 1)
+
+      - name: Stop test container
+        if: always()
+        run: docker rm -f test-app || true
